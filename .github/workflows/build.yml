@@ -39,7 +39,6 @@ jobs:
       - name: Unzip
         run: |
           unzip source.zip -d project
-          # 如果zip内有多层文件夹，把内容移到根目录
           if [ $(ls project | wc -l) -eq 1 ] && [ -d project/* ]; then mv project/*/* .; fi
 
       - name: Set up JDK 11
@@ -55,7 +54,7 @@ jobs:
         run: ./gradlew assembleDebug
 
       - name: Upload APK
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v4
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/app-debug.apk
