@@ -16,30 +16,33 @@ jobs:
           java-version: '11'
           distribution: 'temurin'
 
-      - name: Unzip project
+      - name: Unzip and Find Project
         run: |
           echo "Current files:"
           ls -la
-          # 自动找仓库里的第一个zip解压（适配带空格/中文名）
+          # 自动找仓库里的第一个zip解压
           ZIP_FILE=$(ls *.zip | head -n 1)
           echo "Using zip: $ZIP_FILE"
           unzip "$ZIP_FILE" -d project
-          cd project
-          # 如果多套了一层文件夹，自动进到最里层
-          if [ $(ls | wc -l) -eq 1 ] && [ -d */ ]; then cd */; fi
-          # 把源码移到工作区根目录
-          cp -r * ..
-          cd ..
-          ls -la
-
-      - name: Grant permission
-        run: chmod +x gradlew
-
-      - name: Build APK
-        run: ./gradlew assembleDebug
+          
+          # 自动寻找 gradlew 文件的位置
+          GRADLEW_PATH=$(find project -name "gradlew" -type f | head -n 1)
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "Error: gradlew not found in unzipped files!"
+            exit 1
+          fi
+          
+          # 提取所在目录并进入
+          PROJECT_DIR=$(dirname "$GRADLEW_PATH")
+          echo "Found project at: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          
+          # 赋予权限并编译
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: project/**/app/build/outputs/apk/debug/app-debug.apk
