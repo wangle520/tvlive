@@ -16,28 +16,42 @@ jobs:
           java-version: '11'
           distribution: 'temurin'
 
-      - name: Unzip and Find Project
+      - name: Unzip and Inspect
         run: |
-          echo "Current files:"
+          echo "===== 仓库当前文件 ====="
           ls -la
-          # 自动找仓库里的第一个zip解压
-          ZIP_FILE=$(ls *.zip | head -n 1)
-          echo "Using zip: $ZIP_FILE"
-          unzip "$ZIP_FILE" -d project
           
-          # 自动寻找 gradlew 文件的位置
+          echo "===== 寻找 ZIP 文件 ====="
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          echo "找到 ZIP: $ZIP_FILE"
+          
+          echo "===== 开始解压 ====="
+          unzip -o "$ZIP_FILE" -d project
+          
+          echo "===== 解压后的完整目录树 ====="
+          ls -R project
+          
+          echo "===== 全盘搜索 gradlew 文件 ====="
+          find project -name "gradlew" -type f -print
+
+      - name: Find and Build
+        run: |
+          # 寻找 gradlew 文件
           GRADLEW_PATH=$(find project -name "gradlew" -type f | head -n 1)
+          
           if [ -z "$GRADLEW_PATH" ]; then
-            echo "Error: gradlew not found in unzipped files!"
+            echo "❌ 错误：解压后的文件里完全没有找到 gradlew 文件！"
+            echo "这说明你上传的 ZIP 包不是一个标准的 Android 工程，或者工程文件不完整。"
             exit 1
           fi
           
-          # 提取所在目录并进入
+          echo "✅ 找到 gradlew 路径: $GRADLEW_PATH"
           PROJECT_DIR=$(dirname "$GRADLEW_PATH")
-          echo "Found project at: $PROJECT_DIR"
+          
+          echo "===== 进入项目目录: $PROJECT_DIR ====="
           cd "$PROJECT_DIR"
           
-          # 赋予权限并编译
+          echo "===== 赋予权限并编译 ====="
           chmod +x gradlew
           ./gradlew assembleDebug
 
